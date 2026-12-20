@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:mqtt_client/mqtt_client.dart';
-import 'package:mqtt_client/mqtt_server_client.dart';
+
+import '../core/app_config.dart';
+import 'mqtt/mqtt_client_factory.dart';
 
 class MqttDeviceService {
   // ── Singleton ─────────────────────────────────────────────────────────────
@@ -11,10 +13,8 @@ class MqttDeviceService {
   static final MqttDeviceService instance = MqttDeviceService._();
   factory MqttDeviceService() => instance;
 
-  static const _host = '43.134.123.15';
-  static const _port = 1883;
-  static const _username = 'device';
-  static const _password = 'spedi2026';
+  static const _username = AppConfig.mqttUsername;
+  static const _password = AppConfig.mqttPassword;
   static const _topicStatus = 'spedi/vehicle/status';
 
   /// Client ID unik — mencegah broker kick saat reconnect
@@ -24,7 +24,7 @@ class MqttDeviceService {
     return 'spedi-app-$suffix';
   }
 
-  MqttServerClient? _client;
+  MqttClient? _client;
   StreamSubscription<List<MqttReceivedMessage<MqttMessage>>>? _mqttUpdatesSub;
   bool _isRunning = false;
   bool get isRunning => _isRunning;
@@ -113,7 +113,7 @@ class MqttDeviceService {
 
     final clientId = _generateClientId();
 
-    _client = MqttServerClient.withPort(_host, clientId, _port);
+    _client = createPlatformMqttClient(clientId);
     _client!.logging(on: false);
     _client!.keepAlivePeriod = 30;
     _client!.connectTimeoutPeriod = 15000; // 15 detik timeout

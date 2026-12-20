@@ -1,4 +1,5 @@
 import '../core/api_client.dart';
+import 'token_storage.dart';
 
 class UserModel {
   final String id;
@@ -45,6 +46,29 @@ class LoginResult {
 
 class AuthService {
   final _client = ApiClient.instance;
+  final _tokenStorage = TokenStorage();
+
+  /// Muat token tersimpan dan validasi dengan GET /auth/me.
+  Future<bool> restoreSession() async {
+    final token = await _tokenStorage.loadAccessToken();
+    if (token == null || token.isEmpty) return false;
+    _client.setToken(token);
+    try {
+      await _client.get('/auth/me');
+      return true;
+    } catch (_) {
+      _client.clearToken();
+      await _tokenStorage.clear();
+      return false;
+    }
+  }
+
+  Future<void> _persistSession(AuthSession session) async {
+    await _tokenStorage.saveSession(
+      accessToken: session.accessToken,
+      refreshToken: session.refreshToken,
+    );
+  }
 
   /// Login dan otomatis simpan token ke ApiClient.
   /// 
@@ -61,8 +85,19 @@ class AuthService {
 
     // Simpan token ke ApiClient agar request selanjutnya authenticated
     _client.setToken(session.accessToken);
+    await _persistSession(session);
 
     return LoginResult(user: user, session: session);
+  }
+
+  /// POST /auth/logout — hapus token lokal setelah sukses.
+  Future<void> logout() async {
+    try {
+      await _client.post('/auth/logout');
+    } finally {
+      _client.clearToken();
+      await _tokenStorage.clear();
+    }
   }
 
   /// Register user baru.
@@ -79,6 +114,7 @@ class AuthService {
     final session = AuthSession.fromJson(data['session'] as Map<String, dynamic>);
 
     _client.setToken(session.accessToken);
+    await _persistSession(session);
 
     return LoginResult(user: user, session: session);
   }

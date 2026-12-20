@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'controller_page.dart';
 import 'core/api_client.dart';
+import 'core/app_config.dart';
 import 'services/auth_service.dart';
 
 void main() async {
@@ -13,21 +14,19 @@ void main() async {
     DeviceOrientation.landscapeRight,
   ]);
 
-  // ✅ SET BASE URL untuk API Client!
-  ApiClient.instance.setBaseUrl(
-    'https://spedi-core-production-0bb0.up.railway.app',
-  );
-  debugPrint('[MAIN] API Base URL di-set');
+  ApiClient.instance.setBaseUrl(AppConfig.apiBaseUrl);
+  debugPrint('[MAIN] API Base URL: ${AppConfig.apiBaseUrl}');
 
-  // ✅ AUTO-LOGIN dengan credentials
   try {
-    debugPrint('[MAIN] Mencoba auto-login...');
     final authService = AuthService();
-    await authService.login('rama@spedi.io', 'pctspedi');
-    debugPrint('[MAIN] ✅ Auto-login berhasil!');
+    final restored = await authService.restoreSession();
+    if (!restored) {
+      debugPrint('[MAIN] Mencoba auto-login...');
+      await authService.login('rama@spedi.io', 'pctspedi');
+    }
+    debugPrint('[MAIN] Auth siap');
   } catch (e) {
-    debugPrint('[MAIN] ⚠️ Auto-login gagal: $e');
-    debugPrint('[MAIN] Silakan cek credentials atau koneksi internet');
+    debugPrint('[MAIN] Auth gagal: $e');
   }
 
   runApp(const ShipControllerApp());

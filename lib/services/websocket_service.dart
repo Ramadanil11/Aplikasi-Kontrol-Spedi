@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../core/api_client.dart';
+import '../core/app_config.dart';
 
 enum WsConnectionState { disconnected, connecting, connected, error }
 
@@ -36,7 +37,8 @@ class WebSocketService {
 
     // ✅ LANGSUNG AMBIL TOKEN - TIDAK ADA CEK AUTH YANG BLOCKING!
     final token = _extractToken();
-    final wsUrl = '${_client.wsBaseUrl}/control?token=$token';
+    final wsUrl =
+        '${_client.wsBaseUrl}${AppConfig.wsControlPath}?token=$token';
     debugPrint('[WS] Connecting to: $wsUrl');
 
     _setState(WsConnectionState.connecting);
